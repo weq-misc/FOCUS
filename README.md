@@ -1,19 +1,37 @@
-# FOCUS v4
+# FOCUS
 
-## Install / update
-1. Export a JSON backup from your current FOCUS app before replacing files.
-2. Extract this ZIP.
-3. Replace the files in the root of your existing GitHub Pages `FOCUS` repository with these files.
-4. Keep GitHub Pages pointed at `main` / root.
-5. Open https://weq-misc.github.io/FOCUS/ in Safari and refresh. If the old version remains cached, close the tab and reopen; service-worker cache may take a moment to update.
+*Build discipline. Create momentum. Become better.*
 
-## Data safety
-FOCUS stores data in this browser's local storage. It does not sync across devices. Use the ↥ button to export a JSON backup. The ↧ button imports a FOCUS JSON backup and replaces current data after confirmation.
+FOCUS is a personal productivity system built to turn intentions into action. It brings everyday tasks, habits, goals, and reflection into one calm, focused space.
 
-This version includes a manual backup import/export flow. Because the previous v3 source files were not available in this build session, it cannot guarantee an automatic v3 localStorage migration. Export v3 data first; if you have a v3 JSON backup, try importing it. If its format is different, send the old ZIP or backup and it can be adapted safely.
+The idea behind FOCUS is simple: **consistency matters more than perfection.**
 
-AI features create prompts for ChatGPT; no paid API key is used. Reminders/background notifications are intentionally not promised in this lightweight version.
+## What FOCUS stands for
 
+- **Clarity** — Know what deserves your attention today.
+- **Discipline** — Build routines through repeated action, not temporary motivation.
+- **Progress** — Make long-term goals feel achievable by breaking them into smaller steps.
+- **Accountability** — Notice what is working, learn from setbacks, and adjust without starting over.
+- **Balance** — Make room for school, personal goals, health, and the rest of life.
 
-## AI task assistant
-The AI Assistant tab uses a free ChatGPT-assisted workflow: describe your day, copy the generated prompt into ChatGPT, ask it to return only the requested JSON, then paste that JSON back into FOCUS. Imported tasks are added to the existing task list; they do not overwrite existing tasks. This does not use an API key or automatically connect to a ChatGPT account.
+## The FOCUS approach
+
+You do not need a perfect routine, an overloaded schedule, or endless motivation. You need a clear next step and a system that makes it easier to begin.
+
+FOCUS is designed around a few practical principles:
+
+- Keep the daily plan small enough to follow.
+- Prioritize what matters instead of trying to do everything.
+- Start with five minutes when a task feels difficult.
+- Treat habits as practice, not pass-or-fail tests.
+- Review your progress honestly and make the next day more manageable.
+
+## Built to support real progress
+
+FOCUS brings together a daily dashboard, task planning, habit tracking, a calendar, long-term goals, daily reflection, and a ChatGPT-assisted planning workflow. Its design uses a quiet midnight palette to keep attention on the work rather than the interface.
+
+Your information is stored locally in the browser, with manual backup and restore. The AI planning workflow uses ChatGPT separately; FOCUS does not contain a private AI API connection.
+
+---
+
+**FOCUS isn't about doing everything. It's about doing what matters, consistently.**
