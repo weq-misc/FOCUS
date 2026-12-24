@@ -123,7 +123,7 @@ function wishlistItemsHtml(){
 function renderWishlistItems(){document.getElementById('wishItems').innerHTML=wishlistItemsHtml()}
 function addWish(){
  const name=document.getElementById('wishName').value.trim();if(!name){alert('Give the item a name first.');return}
- let link=document.getElementById('wishLink').value.trim();if(link&&!/^https?:\\/\\//i.test(link)){alert('Use a full link starting with https://');return}
+ let link=document.getElementById('wishLink').value.trim();if(link&&!/^https?:\/\//i.test(link)){alert('Use a full link starting with https://');return}
  data.wishlist.push({id:uid(),name,price:Math.max(0,Number(document.getElementById('wishPrice').value)||0),category:document.getElementById('wishCategory').value,priority:document.getElementById('wishPriority').value,link,purchased:false});save();render();
 }
 function toggleWish(id){const x=data.wishlist.find(a=>a.id===id);if(x)x.purchased=!x.purchased;save();render()}
