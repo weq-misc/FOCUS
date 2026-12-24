@@ -67,6 +67,17 @@ if(!Array.isArray(data.goals))data.goals=[];
 if(!data.reviews||typeof data.reviews!=='object')data.reviews={};
 if(!data.settings||typeof data.settings!=='object')data.settings={theme:'midnight'};
 data.habits.forEach(h=>{if(!h.logs||typeof h.logs!=='object')h.logs={};});
+const STARTER_TASKS_KEY='focus_starter_tasks_dec24_v1';
+if(!localStorage.getItem(STARTER_TASKS_KEY)){
+ const starterTasks=[
+  {name:'Morning skincare',category:'Personal',priority:'Normal'},
+  {name:'Homework · 20 minutes',category:'School',priority:'High'},
+  {name:'Workout',category:'Fitness',priority:'Normal'},
+  {name:'Night skincare',category:'Personal',priority:'Normal'}
+ ];
+ starterTasks.forEach(t=>data.tasks.push({id:uid(),...t,date:today(),done:false}));
+ localStorage.setItem(STARTER_TASKS_KEY,'1');
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}
