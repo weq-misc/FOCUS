@@ -47,8 +47,8 @@ footer{text-align:center;color:#6f7a89;font-size:11px;margin-top:28px}
 <body>
 <div class="app">
 <header><div class="brand"><div class="logo">F.</div><div><h1>FOCUS</h1><small>PERSONAL SYSTEM · V4</small></div></div><div class="top-actions"><button class="iconbtn" id="exportBtn" title="Export backup">↥</button><button class="iconbtn" id="importBtn" title="Import backup">↧</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
-<nav class="nav" id="nav">
-<button data-tab="today" class="active">Today</button><button data-tab="tasks">Tasks</button><button data-tab="habits">Habits</button><button data-tab="calendar">Calendar</button><button data-tab="goals">Goals</button><button data-tab="wishlist">Wishlist</button><button data-tab="review">Review</button><button data-tab="ai">AI Assistant</button>
+<nav class="nav" id="nav" aria-label="Main navigation">
+<button type="button" data-tab="today" class="active" onclick="switchTab('today')">Today</button><button type="button" data-tab="tasks" onclick="switchTab('tasks')">Tasks</button><button type="button" data-tab="habits" onclick="switchTab('habits')">Habits</button><button type="button" data-tab="calendar" onclick="switchTab('calendar')">Calendar</button><button type="button" data-tab="goals" onclick="switchTab('goals')">Goals</button><button type="button" data-tab="wishlist" onclick="switchTab('wishlist')">Wishlist</button><button type="button" data-tab="review" onclick="switchTab('review')">Review</button><button type="button" data-tab="ai" onclick="switchTab('ai')">AI Assistant</button>
 </nav>
 <main id="view"></main>
 <footer>FOCUS V4 · Your data stays in this browser. Export backups regularly.</footer>
@@ -67,8 +67,14 @@ function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,
 function tasksFor(d){return data.tasks.filter(t=>t.date===d)}
 function doneCount(){return data.tasks.filter(t=>t.done).length}
 function taskCard(t,compact=false){return `<div class="taskrow"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"><div class="grow"><div class="taskname">${esc(t.name)}</div><div class="taskmeta">${esc(t.category||'Personal')} · ${t.date?fmtDate(t.date):'No date'} ${t.priority==='High'?'· High priority':''}</div></div><button class="btn small ghost" onclick="editTask('${t.id}')">Edit</button></div>`}
-function render(){
-const tab=document.querySelector('.nav button.active')?.dataset.tab||'today';
+function switchTab(tab){
+ const button=document.querySelector('.nav button[data-tab="'+tab+'"]');
+ if(!button)return;
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===button));
+ render(tab);
+}
+function render(selectedTab){
+const tab=selectedTab||document.querySelector('.nav button.active')?.dataset.tab||'today';
 document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
 const v=document.getElementById('view');
 if(tab==='today')v.innerHTML=todayView();
