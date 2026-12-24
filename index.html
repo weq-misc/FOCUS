@@ -48,7 +48,7 @@ footer{text-align:center;color:#6f7a89;font-size:11px;margin-top:28px}
 <div class="app">
 <header><div class="brand"><div class="logo">F.</div><div><h1>FOCUS</h1><small>PERSONAL SYSTEM · V4</small></div></div><div class="top-actions"><button class="iconbtn" id="exportBtn" title="Export backup">↥</button><button class="iconbtn" id="importBtn" title="Import backup">↧</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
 <nav class="nav" id="nav">
-<button data-tab="today" class="active">Today</button><button data-tab="tasks">Tasks</button><button data-tab="habits">Habits</button><button data-tab="calendar">Calendar</button><button data-tab="goals">Goals</button><button data-tab="review">Review</button><button data-tab="ai">AI Assistant</button>
+<button data-tab="today" class="active">Today</button><button data-tab="tasks">Tasks</button><button data-tab="habits">Habits</button><button data-tab="calendar">Calendar</button><button data-tab="goals">Goals</button><button data-tab="wishlist">Wishlist</button><button data-tab="review">Review</button><button data-tab="ai">AI Assistant</button>
 </nav>
 <main id="view"></main>
 <footer>FOCUS V4 · Your data stays in this browser. Export backups regularly.</footer>
@@ -57,9 +57,10 @@ footer{text-align:center;color:#6f7a89;font-size:11px;margin-top:28px}
 const KEY='focus_v4_data';
 const today=()=>new Date().toISOString().slice(0,10);
 const uid=()=>Math.random().toString(36).slice(2,10);
-const seed=()=>({tasks:[],habits:[{id:uid(),name:'Move your body',target:4,logs:{}},{id:uid(),name:'Focused study',target:5,logs:{}},{id:uid(),name:'Read',target:3,logs:{}}],goals:[],reviews:{},settings:{theme:'midnight'}});
+const seed=()=>({tasks:[],wishlist:[],habits:[{id:uid(),name:'Move your body',target:4,logs:{}},{id:uid(),name:'Focused study',target:5,logs:{}},{id:uid(),name:'Read',target:3,logs:{}}],goals:[],reviews:{},settings:{theme:'midnight'}});
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))||seed()}catch{data=seed()}
+data.wishlist ||= [];
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}
@@ -75,6 +76,7 @@ if(tab==='tasks')v.innerHTML=tasksView();
 if(tab==='habits')v.innerHTML=habitsView();
 if(tab==='calendar')v.innerHTML=calendarView();
 if(tab==='goals')v.innerHTML=goalsView();
+if(tab==='wishlist')v.innerHTML=wishlistView();
 if(tab==='review')v.innerHTML=reviewView();
 if(tab==='ai')v.innerHTML=aiView();
 }
@@ -100,6 +102,32 @@ function renderTaskList(){document.getElementById('taskList').innerHTML=taskList
 function habitsView(){return `<h2>Habits</h2><p class="sub">Build a rhythm, not a perfect streak.</p><section class="panel"><h3>ADD A HABIT</h3><div class="formrow"><input id="habitName" class="field" placeholder="e.g. Read 10 pages"><select id="habitTarget" class="field" style="max-width:130px"><option value="3">3 days/week</option><option value="4">4 days/week</option><option value="5" selected>5 days/week</option><option value="7">Every day</option></select><button class="btn primary" onclick="addHabit()">Add</button></div></section><section class="panel" style="margin-top:14px"><h3>YOUR HABITS · TODAY</h3>${data.habits.map(h=>{let n=Object.values(h.logs||{}).filter(Boolean).length;return `<div class="habit"><div><b>${esc(h.name)}</b><div class="tiny">${n} check-ins recorded · target ${h.target}/week</div></div><div class="actions" style="margin:0"><button class="btn small ${h.logs[today()]?'':'primary'}" onclick="toggleHabit('${h.id}')">${h.logs[today()]?'Done ✓':'Check in'}</button><button class="btn small ghost" onclick="removeHabit('${h.id}')">×</button></div></div>`}).join('')||'<div class="empty">Start with one habit you can actually maintain.</div>'}</section>`}
 function calendarView(){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();let cells=Array(first).fill('<div></div>');for(let i=1;i<=days;i++){let d=`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`,n=tasksFor(d).length;cells.push(`<div class="day ${d===today()?'today':''}"><b>${i}</b>${n?`<span class="dot"></span><span class="tiny">${n} task${n>1?'s':''}</span>`:''}</div>`)}return `<h2>Calendar</h2><p class="sub">A clear view of what's coming up.</p><section class="panel"><h3>${now.toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()}</h3><div class="calendar">${['S','M','T','W','T','F','S'].map(x=>`<div class="dayhead">${x}</div>`).join('')}${cells.join('')}</div></section><section class="panel" style="margin-top:14px"><h3>UPCOMING</h3>${data.tasks.filter(t=>t.date>=today()&&!t.done).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12).map(taskCard).join('')||'<div class="empty">No upcoming tasks.</div>'}</section>`}
 function goalsView(){return `<h2>Goals</h2><p class="sub">Turn bigger ambitions into small milestones.</p><section class="panel"><h3>ADD A GOAL</h3><div class="formrow"><input id="goalName" class="field" placeholder="What are you working toward?"><button class="btn primary" onclick="addGoal()">Add goal</button></div></section>${data.goals.map(g=>`<section class="goal"><div class="row"><b>${esc(g.name)}</b><button class="btn small ghost" onclick="removeGoal('${g.id}')">Remove</button></div><div class="progress"><i style="width:${g.steps.length?g.steps.filter(s=>s.done).length/g.steps.length*100:0}%"></i></div>${g.steps.map(s=>`<div class="habit"><label><input type="checkbox" ${s.done?'checked':''} onchange="toggleStep('${g.id}','${s.id}')"> ${esc(s.name)}</label></div>`).join('')}<div class="formrow"><input class="field" id="step-${g.id}" placeholder="Next milestone"><button class="btn small" onclick="addStep('${g.id}')">Add step</button></div></section>`).join('')}` }
+function wishlistView(){
+ const items=data.wishlist||[], bought=items.filter(x=>x.purchased).length;
+ const total=items.filter(x=>!x.purchased).reduce((n,x)=>n+(Number(x.price)||0),0);
+ return '<h2>Wishlist</h2><p class="sub">Keep track of things you want, why you want them, and what they cost.</p>'+
+ '<section class="panel"><div class="row"><h3>YOUR WISHLIST</h3><span class="pill">'+items.length+' saved · '+bought+' purchased</span></div>'+
+ '<div class="statgrid"><div class="stat"><strong>'+items.length+'</strong><span>Saved items</span></div><div class="stat"><strong>'+bought+'</strong><span>Purchased</span></div><div class="stat"><strong>'+money(total)+'</strong><span>Still wanted</span></div></div></section>'+
+ '<section class="panel" style="margin-top:14px"><h3>ADD SOMETHING</h3><input id="wishName" class="field" placeholder="What do you want?" maxlength="100">'+
+ '<div class="formrow"><input id="wishPrice" class="field" type="number" min="0" step="0.01" placeholder="Price (optional)"><select id="wishCategory" class="field"><option>Clothing</option><option>Tech</option><option>Grooming</option><option>Fitness</option><option>Hobby</option><option>Other</option></select></div>'+
+ '<div class="formrow"><select id="wishPriority" class="field"><option>Want</option><option>Really want</option><option>Need</option></select><input id="wishLink" class="field" type="url" placeholder="Product link (optional)"></div><div class="actions"><button class="btn primary" onclick="addWish()">Save to wishlist</button></div></section>'+
+ '<section class="panel" style="margin-top:14px"><div class="sectionhead"><h3>SAVED ITEMS</h3><select id="wishFilter" class="field" style="max-width:150px" onchange="renderWishlistItems()"><option value="all">All items</option><option value="wanted">Not purchased</option><option value="bought">Purchased</option></select></div><div id="wishItems">'+wishlistItemsHtml()+'</div></section>';
+}
+function money(n){return new Intl.NumberFormat(undefined,{style:'currency',currency:'USD',maximumFractionDigits:2}).format(Number(n)||0)}
+function wishlistItemsHtml(){
+ const f=document.getElementById('wishFilter')?.value||'all';let a=[...(data.wishlist||[])].sort((x,y)=>Number(x.purchased)-Number(y.purchased));
+ if(f==='wanted')a=a.filter(x=>!x.purchased);if(f==='bought')a=a.filter(x=>x.purchased);
+ if(!a.length)return '<div class="empty">Nothing saved here yet. Add something you have your eye on.</div>';
+ return a.map(x=>'<div class="taskrow"><div class="grow"><div class="taskname" style="'+(x.purchased?'text-decoration:line-through;opacity:.6':'')+'">'+esc(x.name)+'</div><div class="taskmeta">'+esc(x.category)+' · '+esc(x.priority)+' · '+(x.price?money(x.price):'Price not set')+(x.purchased?' · Purchased':'')+'</div>'+(x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener" class="tiny">Open product link ↗</a>':'')+'</div><div class="actions" style="margin:0"><button class="btn small '+(x.purchased?'':'primary')+'" onclick="toggleWish(\''+x.id+'\')">'+(x.purchased?'Bought ✓':'Mark bought')+'</button><button class="btn small ghost" onclick="deleteWish(\''+x.id+'\')">×</button></div></div>').join('');
+}
+function renderWishlistItems(){document.getElementById('wishItems').innerHTML=wishlistItemsHtml()}
+function addWish(){
+ const name=document.getElementById('wishName').value.trim();if(!name){alert('Give the item a name first.');return}
+ let link=document.getElementById('wishLink').value.trim();if(link&&!/^https?:\\/\\//i.test(link)){alert('Use a full link starting with https://');return}
+ data.wishlist.push({id:uid(),name,price:Math.max(0,Number(document.getElementById('wishPrice').value)||0),category:document.getElementById('wishCategory').value,priority:document.getElementById('wishPriority').value,link,purchased:false});save();render();
+}
+function toggleWish(id){const x=data.wishlist.find(a=>a.id===id);if(x)x.purchased=!x.purchased;save();render()}
+function deleteWish(id){if(confirm('Remove this item from your wishlist?')){data.wishlist=data.wishlist.filter(x=>x.id!==id);save();render()}}
 function reviewView(){let r=data.reviews[today()]||{};return `<h2>Daily review</h2><p class="sub">Two minutes. Learn, reset, move on.</p><section class="panel"><h3>HOW DID TODAY GO?</h3><label class="tiny">What went well?</label><textarea id="wentWell" class="field" placeholder="Even a small win counts...">${esc(r.well||'')}</textarea><label class="tiny">What got in the way?</label><textarea id="blocker" class="field" placeholder="Be honest, not harsh...">${esc(r.blocker||'')}</textarea><label class="tiny">What's the one adjustment for tomorrow?</label><textarea id="tomorrow" class="field" placeholder="Make it specific and realistic...">${esc(r.next||'')}</textarea><div class="actions"><button class="btn primary" onclick="saveReview()">Save review</button><button class="btn" onclick="reviewAI()">Create AI review prompt</button></div></section><section class="panel" style="margin-top:14px"><h3>CONSISTENCY CHECK</h3><div class="statgrid"><div class="stat"><strong>${doneCount()}</strong><span>Total tasks completed</span></div><div class="stat"><strong>${data.habits.length}</strong><span>Active habits</span></div><div class="stat"><strong>${data.goals.length}</strong><span>Long-term goals</span></div></div></section>`}
 
 function aiView(){return `<h2>AI Assistant</h2><p class="sub">Tell ChatGPT what you need to do. Bring the task list back here with one paste.</p>
