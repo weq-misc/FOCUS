@@ -1,4 +1,4 @@
-const CACHE='focus-v4-8-shell';
+const CACHE='focus-v4-9-shell';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{
