@@ -78,6 +78,13 @@ if(!localStorage.getItem(STARTER_TASKS_KEY)){
  starterTasks.forEach(t=>data.tasks.push({id:uid(),...t,date:today(),done:false}));
  localStorage.setItem(STARTER_TASKS_KEY,'1');
 }
+// The Dec 24 starter set was intended for Dec 24 even if first seeded after midnight.
+if(localStorage.getItem(STARTER_TASKS_KEY)){
+ const starterNames=new Set(['Morning skincare','Homework · 20 minutes','Workout','Night skincare']);
+ data.tasks.forEach(t=>{
+  if(starterNames.has(t.name)&&t.date==='2026-12-25'&&t.repeatDaily!==true){t.date='2026-12-24';}
+ });
+}
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fmtDate(d){return new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}
