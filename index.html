@@ -78,12 +78,16 @@ if(!localStorage.getItem(STARTER_TASKS_KEY)){
  starterTasks.forEach(t=>data.tasks.push({id:uid(),...t,date:today(),done:false}));
  localStorage.setItem(STARTER_TASKS_KEY,'1');
 }
-// The Dec 24 starter set was intended for Dec 24 even if first seeded after midnight.
+// Correct the original Dec 24 starter set if it was first seeded after midnight.
 if(localStorage.getItem(STARTER_TASKS_KEY)){
- const starterNames=new Set(['Morning skincare','Homework · 20 minutes','Workout','Night skincare']);
- data.tasks.forEach(t=>{
-  if(starterNames.has(t.name)&&t.date==='2026-12-25'&&t.repeatDaily!==true){t.date='2026-12-24';}
- });
+ const starterMeta=[
+  ['Morning skincare','Personal','Normal'],
+  ['Homework · 20 minutes','School','High'],
+  ['Workout','Fitness','Normal'],
+  ['Night skincare','Personal','Normal']
+ ];
+ const starterSet=starterMeta.map(([name,category,priority])=>data.tasks.find(t=>t.name===name&&t.category===category&&t.priority===priority&&t.date==='2026-12-25'&&t.repeatDaily!==true));
+ if(starterSet.every(Boolean))starterSet.forEach(t=>t.date='2026-12-24');
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(data))}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -113,7 +117,7 @@ if(tab==='ai')v.innerHTML=aiView();
 }
 function todayView(){
 let d=today(), list=tasksFor(d), top=list.filter(t=>t.priority==='High').slice(0,3);
-let chosen=top.length?top:list.filter(t=>!t.done).slice(0,3);
+let chosen=top.length?top:list.filter(t=>!isTaskDone(t,d)).slice(0,3);
 let done=list.filter(t=>isTaskDone(t,d)).length, pct=list.length?Math.round(done/list.length*100):0;
 return `<div class="bigdate">${fmtDate(d)}</div><h2>Make today count.</h2><p class="sub">Three priorities. One step at a time.</p>
 <div class="grid"><div class="stack">
@@ -127,11 +131,11 @@ ${chosen.length?`<div class="priority-list">${chosen.map(t=>`<div class="priorit
 <section class="panel"><h3>QUICK HABIT CHECK</h3>${data.habits.slice(0,4).map(h=>`<div class="habit"><span>${esc(h.name)}</span><button class="btn small ${h.logs[d]?'':'primary'}" onclick="toggleHabit('${h.id}')">${h.logs[d]?'Done ✓':'Check in'}</button></div>`).join('')||'<div class="empty">Add habits in the Habits tab.</div>'}</section>
 </div></div>`;
 }
-function tasksView(){return `<h2>Tasks</h2><p class="sub">One list for school, life, fitness, and everything else.</p><section class="panel"><h3>ADD A TASK</h3><div class="formrow"><input id="taskName" class="field" placeholder="What needs to get done?"><button class="btn primary" onclick="addTask()">Add</button></div><div class="formrow"><select id="taskCategory" class="field"><option>School</option><option>Personal</option><option>Fitness</option><option>Work</option><option>Errands</option><option>Project</option></select><input id="taskDate" type="date" class="field" value="${today()}"><select id="taskPriority" class="field"><option>Normal</option><option>High</option><option>Low</option></select><label class="tiny" style="display:flex;align-items:center;gap:6px"><input id="taskDaily" type="checkbox" checked> Repeat daily</label></div></section><section class="panel" style="margin-top:14px"><div class="sectionhead"><h3>YOUR TASKS</h3><select class="field" style="max-width:145px" id="taskFilter" onchange="renderTaskList()"><option value="all">All tasks</option><option value="open">Incomplete</option><option value="done">Completed</option></select></div><div id="taskList">${taskListHtml()}</div></section>`}
+function tasksView(){return `<h2>Tasks</h2><p class="sub">One list for school, life, fitness, and everything else.</p><section class="panel"><h3>ADD A TASK</h3><div class="formrow"><input id="taskName" class="field" placeholder="What needs to get done?"><button class="btn primary" onclick="addTask()">Add</button></div><div class="formrow"><select id="taskCategory" class="field"><option>School</option><option>Personal</option><option>Fitness</option><option>Work</option><option>Errands</option><option>Project</option></select><input id="taskDate" type="date" class="field" value="${today()}"><select id="taskPriority" class="field"><option>Normal</option><option>High</option><option>Low</option></select><label class="tiny" style="display:flex;align-items:center;gap:6px"><input id="taskDaily" type="checkbox"> Repeat daily</label></div></section><section class="panel" style="margin-top:14px"><div class="sectionhead"><h3>YOUR TASKS</h3><select class="field" style="max-width:145px" id="taskFilter" onchange="renderTaskList()"><option value="all">All tasks</option><option value="open">Incomplete</option><option value="done">Completed</option></select></div><div id="taskList">${taskListHtml()}</div></section>`}
 function taskListHtml(){let f=document.getElementById('taskFilter')?.value||'all';let a=[...data.tasks].sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999'));if(f==='open')a=a.filter(t=>!isTaskDone(t));if(f==='done')a=a.filter(t=>isTaskDone(t));return a.length?a.map(t=>taskCard(t)).join(''):'<div class="empty">No tasks here.</div>'}
 function renderTaskList(){document.getElementById('taskList').innerHTML=taskListHtml()}
 function habitsView(){return `<h2>Habits</h2><p class="sub">Build a rhythm, not a perfect streak.</p><section class="panel"><h3>ADD A HABIT</h3><div class="formrow"><input id="habitName" class="field" placeholder="e.g. Read 10 pages"><select id="habitTarget" class="field" style="max-width:130px"><option value="3">3 days/week</option><option value="4">4 days/week</option><option value="5" selected>5 days/week</option><option value="7">Every day</option></select><button class="btn primary" onclick="addHabit()">Add</button></div></section><section class="panel" style="margin-top:14px"><h3>YOUR HABITS · TODAY</h3>${data.habits.map(h=>{let n=Object.values(h.logs||{}).filter(Boolean).length;return `<div class="habit"><div><b>${esc(h.name)}</b><div class="tiny">${n} check-ins recorded · target ${h.target}/week</div></div><div class="actions" style="margin:0"><button class="btn small ${h.logs[today()]?'':'primary'}" onclick="toggleHabit('${h.id}')">${h.logs[today()]?'Done ✓':'Check in'}</button><button class="btn small ghost" onclick="removeHabit('${h.id}')">×</button></div></div>`}).join('')||'<div class="empty">Start with one habit you can actually maintain.</div>'}</section>`}
-function calendarView(){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();let cells=Array(first).fill('<div></div>');for(let i=1;i<=days;i++){let d=`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`,n=tasksFor(d).length;cells.push(`<div class="day ${d===today()?'today':''}"><b>${i}</b>${n?`<span class="dot"></span><span class="tiny">${n} task${n>1?'s':''}</span>`:''}</div>`)}return `<h2>Calendar</h2><p class="sub">A clear view of what's coming up.</p><section class="panel"><h3>${now.toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()}</h3><div class="calendar">${['S','M','T','W','T','F','S'].map(x=>`<div class="dayhead">${x}</div>`).join('')}${cells.join('')}</div></section><section class="panel" style="margin-top:14px"><h3>UPCOMING</h3>${data.tasks.filter(t=>t.date>=today()&&!t.done).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12).map(taskCard).join('')||'<div class="empty">No upcoming tasks.</div>'}</section>`}
+function calendarView(){let now=new Date(),y=now.getFullYear(),m=now.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();let cells=Array(first).fill('<div></div>');for(let i=1;i<=days;i++){let d=`${y}-${String(m+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`,n=tasksFor(d).length;cells.push(`<div class="day ${d===today()?'today':''}"><b>${i}</b>${n?`<span class="dot"></span><span class="tiny">${n} task${n>1?'s':''}</span>`:''}</div>`)}return `<h2>Calendar</h2><p class="sub">A clear view of what's coming up.</p><section class="panel"><h3>${now.toLocaleDateString(undefined,{month:'long',year:'numeric'}).toUpperCase()}</h3><div class="calendar">${['S','M','T','W','T','F','S'].map(x=>`<div class="dayhead">${x}</div>`).join('')}${cells.join('')}</div></section><section class="panel" style="margin-top:14px"><h3>UPCOMING</h3>${data.tasks.filter(t=>t.repeatDaily||((t.date||'')>=today()&&!isTaskDone(t))).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12).map(taskCard).join('')||'<div class="empty">No upcoming tasks.</div>'}</section>`}
 function goalsView(){return `<h2>Goals</h2><p class="sub">Turn bigger ambitions into small milestones.</p><section class="panel"><h3>ADD A GOAL</h3><div class="formrow"><input id="goalName" class="field" placeholder="What are you working toward?"><button class="btn primary" onclick="addGoal()">Add goal</button></div></section>${data.goals.map(g=>`<section class="goal"><div class="row"><b>${esc(g.name)}</b><button class="btn small ghost" onclick="removeGoal('${g.id}')">Remove</button></div><div class="progress"><i style="width:${g.steps.length?g.steps.filter(s=>s.done).length/g.steps.length*100:0}%"></i></div>${g.steps.map(s=>`<div class="habit"><label><input type="checkbox" ${s.done?'checked':''} onchange="toggleStep('${g.id}','${s.id}')"> ${esc(s.name)}</label></div>`).join('')}<div class="formrow"><input class="field" id="step-${g.id}" placeholder="Next milestone"><button class="btn small" onclick="addStep('${g.id}')">Add step</button></div></section>`).join('')}` }
 function wishlistView(){
  const items=data.wishlist||[], bought=items.filter(x=>x.purchased).length;
@@ -196,7 +200,7 @@ function importAITasks(){
   let added=0;
   parsed.tasks.forEach(t=>{
    if(!t||typeof t.name!=='string'||!t.name.trim())return;
-   const date=/^\\d{4}-\\d{2}-\\d{2}$/.test(t.date||'')?t.date:today();
+   const date=/^\d{4}-\d{2}-\d{2}$/.test(t.date||'')?t.date:today();
    const priority=['High','Normal','Low'].includes(t.priority)?t.priority:'Normal';
    const category=allowed.includes(t.category)?t.category:'Personal';
    data.tasks.push({id:uid(),name:t.name.trim(),category,date,priority,done:false});
