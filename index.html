@@ -38,7 +38,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:2p
 .sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
 .empty{padding:18px;text-align:center;color:var(--muted);background:var(--panel2);border-radius:12px}
 .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.day{min-height:62px;padding:7px 5px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}.day.today{border-color:var(--accent)}.day .dot{display:block;width:5px;height:5px;background:var(--accent);border-radius:50%;margin-top:6px}.dayhead{text-align:center;color:var(--muted);font-size:11px;padding:5px}
-.timer{font-size:46px;font-weight:700;letter-spacing:1px;text-align:center;padding:10px}.goal{padding:12px;background:var(--panel2);border-radius:12px;margin:9px 0}
+.timer{font-size:46px;font-weight:700;letter-spacing:1px;text-align:center;padding:10px}.focus-task{padding:18px;background:var(--panel2);border:1px solid #53647c;border-radius:14px;margin:12px 0}.focus-task h2{font-size:22px;margin:8px 0}.focus-kicker{font-size:11px;letter-spacing:1.3px;color:var(--accent);font-weight:700}.focus-note{color:var(--muted);font-size:13px;margin:10px 0 16px}.goal{padding:12px;background:var(--panel2);border-radius:12px;margin:9px 0}
 textarea.field{min-height:105px;resize:vertical}.hidden{display:none!important}
 footer{text-align:center;color:#6f7a89;font-size:11px;margin-top:28px}
 @media(max-width:720px){.app{padding:16px 13px 80px}.grid{grid-template-columns:1fr}.statgrid{grid-template-columns:repeat(3,1fr)}h2{font-size:22px}.panel{padding:15px}.day{min-height:52px;padding:5px 3px}}
@@ -116,20 +116,31 @@ if(tab==='review')v.innerHTML=reviewView();
 if(tab==='ai')v.innerHTML=aiView();
 }
 function todayView(){
-let d=today(), list=tasksFor(d);
-let chosen=[...list.filter(t=>t.priority==='High'&&!isTaskDone(t,d)),...list.filter(t=>t.priority!=='High'&&!isTaskDone(t,d))].slice(0,3);
-let done=list.filter(t=>isTaskDone(t,d)).length, pct=list.length?Math.round(done/list.length*100):0;
-return `<div class="bigdate">${fmtDate(d)}</div><h2>Make today count.</h2><p class="sub">Three priorities. One step at a time.</p>
-<div class="grid"><div class="stack">
-<section class="panel"><div class="row"><h3>DAILY LOCK-IN</h3><span class="pill">${chosen.length}/3 selected</span></div>
-${chosen.length?`<div class="priority-list">${chosen.map(t=>`<div class="priority ${isTaskDone(t,d)?'done':''}"><input type="checkbox" ${isTaskDone(t,d)?'checked':''} onchange="toggleTask('${t.id}')"><div><div class="taskname">${esc(t.name)}</div><div class="taskmeta">${esc(t.category||'Personal')} · ${t.priority||'Normal'} priority</div></div></div>`).join('')}</div>`:`<div class="empty">Nothing on your list yet. Add one task worth doing today.</div>`}
-<div class="actions"><button class="btn primary" onclick="quickAdd()">+ Add a priority</button><button class="btn ghost" onclick="aiPlan()">Build my day with AI</button></div></section>
-<section class="panel"><div class="row"><h3>TODAY'S TASKS</h3><span class="tiny">${done}/${list.length} complete</span></div><div class="progress"><i style="width:${pct}%"></i></div>${list.length?list.map(t=>taskCard(t,true)).join(''):'<div class="empty">Your day is open. Add a task to get started.</div>'}</section>
-</div><div class="stack">
-<section class="panel"><h3>YOUR MOMENTUM</h3><div class="statgrid"><div class="stat"><strong>${doneCount()}</strong><span>Tasks done</span></div><div class="stat"><strong>${data.habits.filter(h=>h.logs[d]).length}</strong><span>Habits today</span></div><div class="stat"><strong>${data.goals.length}</strong><span>Goals</span></div></div></section>
-<section class="panel"><h3>START NOW · 5 MINUTES</h3><p class="muted">You don't need to finish. Just begin.</p><div class="timer" id="timer">05:00</div><div class="actions"><button class="btn primary" id="timerStart" onclick="startTimer()">Start</button><button class="btn ghost" onclick="resetTimer()">Reset</button></div></section>
-<section class="panel"><h3>QUICK HABIT CHECK</h3>${data.habits.slice(0,4).map(h=>`<div class="habit"><span>${esc(h.name)}</span><button class="btn small ${h.logs[d]?'':'primary'}" onclick="toggleHabit('${h.id}')">${h.logs[d]?'Done ✓':'Check in'}</button></div>`).join('')||'<div class="empty">Add habits in the Habits tab.</div>'}</section>
-</div></div>`;
+ if(activeTaskId)return focusSessionView();
+ let d=today(), list=tasksFor(d);
+ let unfinished=list.filter(t=>!isTaskDone(t,d)).sort((a,b)=>(a.priority==='High'?-1:0)-(b.priority==='High'?-1:0));
+ let next=unfinished[0]||null, later=unfinished.slice(1,4);
+ let done=list.filter(t=>isTaskDone(t,d)).length, pct=list.length?Math.round(done/list.length*100):0;
+ return `<div class="bigdate">${fmtDate(d)}</div><h2>Let's get something done.</h2><p class="sub">Don't plan your whole life right now. Handle the next thing.</p>
+ <div class="grid"><div class="stack">
+ <section class="panel"><div class="row"><h3>YOUR NEXT MOVE</h3><span class="pill">${unfinished.length} left today</span></div>
+ ${next?`<div class="focus-task"><div class="focus-kicker">DO THIS FIRST</div><h2>${esc(next.name)}</h2><div class="taskmeta">${esc(next.category||'Personal')} · ${esc(next.priority||'Normal')} priority</div><p class="focus-note">You don't need to feel ready. Open what you need and begin.</p><button class="btn primary" onclick="startTask('${next.id}')">Start this task</button></div>`: `<div class="empty">${list.length?'You finished everything on today's list. Good.':'Nothing planned yet. Add one thing that matters.'}</div>`}
+ <div class="actions"><button class="btn ghost" onclick="quickAdd()">+ Add a task</button></div>
+ ${later.length?`<div style="margin-top:15px"><h3>AFTER THAT</h3>${later.map(t=>taskCard(t,true)).join('')}</div>`:''}</section>
+ <section class="panel"><div class="row"><h3>TODAY'S PROGRESS</h3><span class="tiny">${done}/${list.length} complete</span></div><div class="progress"><i style="width:${pct}%"></i></div>${list.length?list.map(t=>taskCard(t,true)).join(''):'<div class="empty">Your day is open. Add one task to get started.</div>'}</section>
+ </div><div class="stack">
+ <section class="panel"><h3>YOUR MOMENTUM</h3><div class="statgrid"><div class="stat"><strong>${doneCount()}</strong><span>Tasks done</span></div><div class="stat"><strong>${data.habits.filter(h=>h.logs[d]).length}</strong><span>Habits today</span></div><div class="stat"><strong>${data.goals.length}</strong><span>Goals</span></div></div></section>
+ <section class="panel"><h3>QUICK HABIT CHECK</h3>${data.habits.slice(0,4).map(h=>`<div class="habit"><span>${esc(h.name)}</span><button class="btn small ${h.logs[d]?'':'primary'}" onclick="toggleHabit('${h.id}')">${h.logs[d]?'Done ✓':'Check in'}</button></div>`).join('')||'<div class="empty">Add habits in the Habits tab.</div>'}</section>
+ </div></div>`;
+}
+function focusSessionView(){
+ const t=data.tasks.find(x=>x.id===activeTaskId);
+ if(!t||isTaskDone(t)){activeTaskId=null;return todayView()}
+ return `<div class="bigdate">${fmtDate(today())}</div><h2>Stay with this.</h2><p class="sub">For now, this is the only thing you need to think about.</p>
+ <section class="panel"><div class="focus-kicker">CURRENT TASK</div><div class="focus-task"><h2>${esc(t.name)}</h2><div class="taskmeta">${esc(t.category||'Personal')} · ${esc(t.priority||'Normal')} priority</div></div>
+ <p class="focus-note">Put your phone aside, open what you need, and work on this. No countdown. No negotiating with yourself.</p>
+ <div class="actions"><button class="btn primary" onclick="finishFocusedTask()">I finished it</button><button class="btn ghost" onclick="postponeFocusedTask()">I'm avoiding it</button></div>
+ </section><button class="btn ghost" style="margin-top:12px" onclick="activeTaskId=null;render('today')">Back to today's list</button>`;
 }
 function tasksView(){return `<h2>Tasks</h2><p class="sub">One list for school, life, fitness, and everything else.</p><section class="panel"><h3>ADD A TASK</h3><div class="formrow"><input id="taskName" class="field" placeholder="What needs to get done?"><button class="btn primary" onclick="addTask()">Add</button></div><div class="formrow"><select id="taskCategory" class="field"><option>School</option><option>Personal</option><option>Fitness</option><option>Work</option><option>Errands</option><option>Project</option></select><input id="taskDate" type="date" class="field" value="${today()}"><select id="taskPriority" class="field"><option>Normal</option><option>High</option><option>Low</option></select><label class="tiny" style="display:flex;align-items:center;gap:6px"><input id="taskDaily" type="checkbox"> Repeat daily</label></div></section><section class="panel" style="margin-top:14px"><div class="sectionhead"><h3>YOUR TASKS</h3><select class="field" style="max-width:145px" id="taskFilter" onchange="renderTaskList()"><option value="all">All tasks</option><option value="open">Incomplete</option><option value="done">Completed</option></select></div><div id="taskList">${taskListHtml()}</div></section>`}
 function taskListHtml(){let f=document.getElementById('taskFilter')?.value||'all';let a=[...data.tasks].sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999'));if(f==='open')a=a.filter(t=>!isTaskDone(t));if(f==='done')a=a.filter(t=>isTaskDone(t));return a.length?a.map(t=>taskCard(t)).join(''):'<div class="empty">No tasks here.</div>'}
@@ -226,6 +237,20 @@ function saveReview(){data.reviews[today()]={well:document.getElementById('wentW
 function aiPlan(){let tasks=tasksFor(today()).filter(t=>!isTaskDone(t));let prompt=`Act as my realistic productivity coach. Help me make a simple plan for today. Do not overload me. Pick at most 3 priorities, break the first one into a 5-minute starting action, and include breaks. My unfinished tasks: ${tasks.map(t=>`${t.name} (${t.category}, ${t.priority} priority)`).join('; ')||'I have not added tasks yet.'}. Ask only one question if something essential is missing.`;copyPrompt(prompt)}
 function reviewAI(){let r=data.reviews[today()]||{};let prompt=`Help me review my day without being harsh. Identify one pattern, one practical adjustment, and one realistic priority for tomorrow. What went well: ${r.well||'Not filled in'}. What got in the way: ${r.blocker||'Not filled in'}. Tomorrow adjustment: ${r.next||'Not filled in'}. Keep it concise and actionable.`;copyPrompt(prompt)}
 function copyPrompt(p){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(p).then(()=>alert('AI prompt copied. Paste it into ChatGPT.')).catch(()=>prompt('Copy this prompt:',p))}else prompt('Copy this prompt:',p)}
+let activeTaskId=null;
+function startTask(id){activeTaskId=id;render('today')}
+function finishFocusedTask(){
+ const t=data.tasks.find(x=>x.id===activeTaskId);if(!t)return;
+ if(t.repeatDaily){if(!t.doneDates||typeof t.doneDates!=='object')t.doneDates={};t.doneDates[today()]=true}else t.done=true;
+ activeTaskId=null;save();render('today');
+}
+function postponeFocusedTask(){
+ const reason=prompt("Be honest: what's getting in the way?");
+ if(reason===null)return;
+ const r=data.reviews[today()]||{};
+ r.blocker=[r.blocker,reason.trim()?reason.trim():"I postponed a task without naming a reason."].filter(Boolean).join(" | ");
+ data.reviews[today()]=r;activeTaskId=null;save();render('today');
+}
 let timerInt=null,remaining=300;
 function drawTimer(){let el=document.getElementById('timer');if(el)el.textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0')}
 function startTimer(){if(timerInt)return;let b=document.getElementById('timerStart');if(b)b.textContent='Running…';timerInt=setInterval(()=>{remaining--;drawTimer();if(remaining<=0){clearInterval(timerInt);timerInt=null;alert('Five minutes done. Keep going or take a short break.');let x=document.getElementById('timerStart');if(x)x.textContent='Start'}},1000)}
